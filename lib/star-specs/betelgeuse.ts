@@ -10,16 +10,17 @@ const betelgeuse: StarSpec = {
   ],
   physics: {
     photosphereVariant: 'giantCells',
-    // Gentle organic convective swelling on the photosphere limb
-    surfaceRelief: 0.32,
+    // Cooler, deeper crimson-ember supergiant than Antares
+    tempK: 3350,
+    surfaceRelief: 0.38,
   },
   features: [
     {
       kind: 'plume',
       provenance: 'observed',
-      strength: 0.52,
-      count: 2,
-      latitudeDeg: -35,
+      strength: 0.85,
+      count: 3,
+      latitudeDeg: -38,
       sources: [
         'Kervella, P. et al. 2009, A&A 504, 115 — VLT/NACO detection of a plume extending ≥6 R* to the southwest',
         'Kervella, P. et al. 2011, A&A 531, A117 — VLT/VISIR mid-IR imaging of the clumpy inner envelope',
@@ -29,12 +30,12 @@ const betelgeuse: StarSpec = {
     {
       kind: 'dustShell',
       provenance: 'inferred',
-      radius: 1.95,
-      opacity: 0.35,
-      clumpiness: 0.65,
-      asymmetry: 0.65,
-      latitudeDeg: -45,
-      color: '#d95322',
+      radius: 1.88,
+      opacity: 0.40,
+      clumpiness: 0.78,
+      asymmetry: 0.85,
+      latitudeDeg: -55,
+      color: '#c92f14',
       sources: [
         'Montargès, M. et al. 2021, Nature 594, 365 — a dusty veil in the southern hemisphere caused the Great Dimming',
         'Dupree, A. K. et al. 2020, ApJ 899, 68 — HST/STIS UV spectroscopy of the 2019 southern mass ejection',

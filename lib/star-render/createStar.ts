@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { getStarPhysics, type StarPhysicsInput, type StarPhysicsProfile } from '../star-physics';
 import type { FeatureSpec, StarSpec } from '../star-specs/schema';
+import { createCompanion } from './features/companion';
 import { createCorona } from './features/corona';
 import { createDecretionDisk } from './features/decretionDisk';
 import { createDustShell } from './features/dustShell';
@@ -152,6 +153,21 @@ function buildSpecFeature(
         opacity: feature.opacity ?? 0.25,
         seed,
       });
+    case 'companion': {
+      // Compress visual separation and period smoothly for interactive viewing
+      const orbitR = baseRadius * feature.separation;
+      const compR = Math.max(baseRadius * 0.06, baseRadius * feature.radiusRatio);
+      const speed = feature.periodDays
+        ? Math.min(0.45, Math.max(0.05, 8 / Math.sqrt(feature.periodDays)))
+        : 0.14;
+      return createCompanion({
+        separation: orbitR,
+        radius: compR,
+        tempK: feature.tempK,
+        orbitSpeed: speed,
+        phase: mulberry32(seed)() * Math.PI * 2,
+      });
+    }
     default:
       return null;
   }
