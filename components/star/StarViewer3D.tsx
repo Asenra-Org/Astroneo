@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -70,6 +70,7 @@ export default function StarViewer3D(props: StarViewer3DProps) {
 
 function RealisticThreeStarViewer({ spectralClass, starType, name = '', star }: StarViewer3DProps) {
   const mountRef = useRef<HTMLDivElement>(null);
+  const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
     const mount = mountRef.current;
@@ -122,8 +123,14 @@ function RealisticThreeStarViewer({ spectralClass, starType, name = '', star }: 
     // The star is built once its curated spec (if any) has loaded, so it never pops between looks
     let disposed = false;
     let handle: RealisticStarHandle | null = null;
+    setIsReady(false);
     getStarSpec(starInput.slug).then((spec) => {
-      if (!disposed) handle = createRealisticStarGroup(starInput, 1.65, scene, { spec });
+      if (!disposed) {
+        handle = createRealisticStarGroup(starInput, 1.65, scene, { spec });
+        requestAnimationFrame(() => {
+          if (!disposed) setIsReady(true);
+        });
+      }
     });
 
     // Subtle background starfield
@@ -182,6 +189,9 @@ function RealisticThreeStarViewer({ spectralClass, starType, name = '', star }: 
   return (
     <div
       ref={mountRef}
+      className={`transition-all duration-700 ease-out ${
+        isReady ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.96]'
+      }`}
       style={{
         position: 'relative',
         width: '100%',

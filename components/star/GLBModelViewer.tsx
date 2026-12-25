@@ -158,14 +158,21 @@ export default function GLBModelViewer({
   }, [modelPath, atmosphereColor, showAtmosphere, rotationSpeed, enableZoom, modelScale, cameraZ]);
 
   return (
-    <div className="relative w-full h-full">
-      {!isModelLoaded && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 z-10 backdrop-blur-sm transition-opacity duration-500">
-          <div className="w-12 h-12 border-4 border-accent border-t-transparent rounded-full animate-spin mb-4" />
-          <p className="text-muted text-sm uppercase tracking-widest animate-pulse">Loading 3D Model...</p>
-        </div>
-      )}
-      <div ref={mountRef} className="w-full h-full" />
+    <div className="relative w-full h-full overflow-hidden">
+      <div
+        className={`absolute inset-0 flex flex-col items-center justify-center bg-black/75 z-10 backdrop-blur-sm transition-opacity duration-700 ease-out ${
+          isModelLoaded ? 'opacity-0 pointer-events-none' : 'opacity-100'
+        }`}
+      >
+        <div className="w-10 h-10 border-2 border-white/15 border-t-white/75 rounded-full animate-spin mb-4" />
+        <p className="text-muted text-xs uppercase tracking-[0.25em] animate-pulse">Loading 3D Model...</p>
+      </div>
+      <div
+        ref={mountRef}
+        className={`w-full h-full transition-all duration-700 ease-out ${
+          isModelLoaded ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.96]'
+        }`}
+      />
     </div>
   );
 }

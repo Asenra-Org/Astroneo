@@ -94,14 +94,24 @@ export async function addWebsiteReview(review: any): Promise<string> {
   return newDoc.id;
 }
 
-export function subscribeWebsiteReviews(callback: (reviews: any[]) => void): Unsubscribe {
+export function subscribeWebsiteReviews(
+  callback: (reviews: any[]) => void,
+  onError?: (error: Error) => void
+): Unsubscribe {
   const reviewRef = collection(db, 'website_reviews');
   const q = query(reviewRef, orderBy('createdAt', 'desc'));
-  return onSnapshot(q, (snapshot) => {
-    const data = snapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data()
-    }));
-    callback(data);
-  });
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const data = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      }));
+      callback(data);
+    },
+    (error) => {
+      console.warn('Reviews subscription error:', error);
+      onError?.(error);
+    }
+  );
 }

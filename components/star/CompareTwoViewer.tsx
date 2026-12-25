@@ -286,6 +286,7 @@ export default function CompareTwoViewer({ starA, starB, onClear }: CompareTwoVi
   });
 
   const [isScaleCompressed, setIsScaleCompressed] = useState(false);
+  const [isReady, setIsReady] = useState(false);
 
   // Ref to latest starB so we can access it in the animation loop
   const starBRef = useRef<FeaturedStar | null>(starB);
@@ -391,8 +392,14 @@ export default function CompareTwoViewer({ starA, starB, onClear }: CompareTwoVi
     stateRef.current.currentXA = 0;
     stateRef.current.targetXA = 0;
     let disposed = false;
+    setIsReady(false);
     getStarSpec(starA.slug).then((spec) => {
-      if (!disposed) stateRef.current.objA = buildStarObject(starA, BASE, scene, spec);
+      if (!disposed) {
+        stateRef.current.objA = buildStarObject(starA, BASE, scene, spec);
+        requestAnimationFrame(() => {
+          if (!disposed) setIsReady(true);
+        });
+      }
     });
 
     // Background stars
@@ -513,6 +520,9 @@ export default function CompareTwoViewer({ starA, starB, onClear }: CompareTwoVi
   return (
     <div
       ref={mountRef}
+      className={`transition-all duration-700 ease-out ${
+        isReady ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.96]'
+      }`}
       style={{
         position: 'relative',
         width: '100%',

@@ -19,11 +19,39 @@ export default function ReviewSection() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    const unsubscribe = subscribeWebsiteReviews((data) => {
-      setReviews(data);
-      setLoading(false);
-    });
-    return () => unsubscribe();
+    // Hydrate immediately from cache so Recent Reviews never flash blank on repeat visits
+    try {
+      const cached = localStorage.getItem('astroneo_reviews_cache');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setReviews(parsed);
+          setLoading(false);
+        }
+      }
+    } catch {}
+
+    // Safety fallback so a slow/blocked Firestore connection never spins forever
+    const fallbackTimer = setTimeout(() => setLoading(false), 3500);
+
+    const unsubscribe = subscribeWebsiteReviews(
+      (data) => {
+        clearTimeout(fallbackTimer);
+        setReviews(data);
+        setLoading(false);
+        try {
+          localStorage.setItem('astroneo_reviews_cache', JSON.stringify(data.slice(0, 12)));
+        } catch {}
+      },
+      () => {
+        clearTimeout(fallbackTimer);
+        setLoading(false);
+      }
+    );
+    return () => {
+      clearTimeout(fallbackTimer);
+      unsubscribe();
+    };
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -154,8 +182,25 @@ export default function ReviewSection() {
           </h3>
           
           {loading ? (
-            <div className="flex justify-center items-center py-20 text-muted">
-              <Loader2 size={32} className="animate-spin" />
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  className="liquid-glass rounded-2xl p-6 border border-white/10 animate-pulse space-y-4"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-white/10" />
+                    <div className="space-y-2 flex-1">
+                      <div className="h-3 w-28 bg-white/10 rounded" />
+                      <div className="h-2.5 w-20 bg-white/5 rounded" />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="h-3 w-full bg-white/5 rounded" />
+                    <div className="h-3 w-4/5 bg-white/5 rounded" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : reviews.length === 0 ? (
             <div className="text-center py-16 liquid-glass rounded-2xl border border-white/5">
