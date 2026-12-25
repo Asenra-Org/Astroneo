@@ -73,7 +73,19 @@ export default function FeaturedStars({ stars }: FeaturedStarsProps) {
 
                 {/* Visual */}
                 <div className="flex justify-center mb-6">
-                  <StarVisual spectralClass={star.spectralClass} starType={star.type} name={star.commonName} size={120} />
+                  <StarVisual
+                    spectralClass={star.spectralClass}
+                    starType={star.type}
+                    name={star.commonName}
+                    slug={star.slug}
+                    colorIndex={star.colorIndex}
+                    tempK={star.tempK}
+                    absoluteMag={star.absoluteMag}
+                    radiusSOL={star.radiusSOL}
+                    luminositySOL={star.luminositySOL}
+                    isVariable={star.isVariable}
+                    size={120}
+                  />
                 </div>
 
                 <div className="text-center">

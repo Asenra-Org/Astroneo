@@ -117,7 +117,19 @@ export default function CompareSearchModal({ currentStar, onSelect, onClose }: C
               className="w-full flex items-center gap-4 px-4 py-3 rounded-xl hover:bg-white/5 transition-colors text-left group"
             >
               <div className="shrink-0 w-9 h-9 bg-black/30 rounded-full flex items-center justify-center border border-white/5">
-                <StarVisual spectralClass={star.spectralClass} starType={star.type} name={star.commonName} size={28} />
+                <StarVisual
+                  spectralClass={star.spectralClass}
+                  starType={star.type}
+                  name={star.commonName}
+                  slug={star.slug}
+                  colorIndex={star.colorIndex}
+                  tempK={star.tempK}
+                  absoluteMag={star.absoluteMag}
+                  radiusSOL={star.radiusSOL}
+                  luminositySOL={star.luminositySOL}
+                  isVariable={star.isVariable}
+                  size={28}
+                />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="text-sm text-text-primary font-body font-medium truncate">{star.commonName}</div>

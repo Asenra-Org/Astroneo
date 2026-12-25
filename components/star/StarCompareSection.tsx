@@ -6,6 +6,7 @@ import { GitCompareArrows, X, Move } from 'lucide-react';
 import type { FeaturedStar } from '@/types/star';
 import CompareSearchModal from './CompareSearchModal';
 import CompareStatsTable from './CompareStatsTable';
+import { getStarPhysics } from '@/lib/star-physics';
 
 // Dynamically import the unified viewer (no SSR)
 const CompareTwoViewer = dynamic(() => import('./CompareTwoViewer'), {
@@ -39,6 +40,13 @@ export default function StarCompareSection({ star }: StarCompareSectionProps) {
     setShowStats(false);
   };
 
+  const physics = getStarPhysics(star);
+  const formattedTemp = `~${physics.tempK.toLocaleString()} K`;
+  const formattedRadius =
+    physics.radiusSOL >= 10
+      ? `${physics.estimatedRadius ? '~' : ''}${Math.round(physics.radiusSOL).toLocaleString()} R☉`
+      : `${physics.estimatedRadius ? '~' : ''}${physics.radiusSOL.toFixed(2)} R☉`;
+
   return (
     <>
       {/* ── Single unified 3D viewer ─────────────────────────────────────── */}
@@ -46,6 +54,26 @@ export default function StarCompareSection({ star }: StarCompareSectionProps) {
         <div className="relative w-full" style={{ height: 480 }}>
           {/* The single Three.js canvas — labels are projected INSIDE the viewer */}
           <CompareTwoViewer starA={star} starB={compareStar} onClear={handleClear} />
+
+          {/* Live physics signature badge */}
+          {!compareStar && (
+            <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2 pointer-events-none z-20">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/10 text-[11px] font-body text-text-primary/90">
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ backgroundColor: physics.midHex, boxShadow: `0 0 8px ${physics.coronaHex}` }}
+                />
+                <span>{physics.archetypeLabel}</span>
+                <span className="text-white/25">•</span>
+                <span className="text-muted">{physics.surfaceTrait}</span>
+              </div>
+              <div className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/10 text-[11px] font-body text-muted">
+                <span>{formattedTemp}</span>
+                <span className="text-white/25">•</span>
+                <span>{formattedRadius}</span>
+              </div>
+            </div>
+          )}
 
           {/* Drag hint (only when not comparing) */}
           {!compareStar && (

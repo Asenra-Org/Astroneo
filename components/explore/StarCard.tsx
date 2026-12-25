@@ -39,6 +39,13 @@ export default function StarCard({ star, index }: StarCardProps) {
             spectralClass={star.spectralClass}
             starType={star.type}
             name={star.commonName}
+            slug={star.slug}
+            colorIndex={star.colorIndex}
+            tempK={star.tempK}
+            absoluteMag={star.absoluteMag}
+            radiusSOL={star.radiusSOL}
+            luminositySOL={star.luminositySOL}
+            isVariable={star.isVariable}
             size={80}
           />
         </div>

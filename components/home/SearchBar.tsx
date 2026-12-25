@@ -135,7 +135,19 @@ export default function SearchBar() {
             >
               <div className="flex items-center gap-4">
                 <div className="shrink-0 flex items-center justify-center w-10 h-10 bg-black/20 rounded-full">
-                  <StarVisual spectralClass={star.spectralClass} starType={star.type} name={star.commonName} size={32} />
+                  <StarVisual
+                    spectralClass={star.spectralClass}
+                    starType={star.type}
+                    name={star.commonName}
+                    slug={star.slug}
+                    colorIndex={star.colorIndex}
+                    tempK={star.tempK}
+                    absoluteMag={star.absoluteMag}
+                    radiusSOL={star.radiusSOL}
+                    luminositySOL={star.luminositySOL}
+                    isVariable={star.isVariable}
+                    size={32}
+                  />
                 </div>
                 <div>
                   <div className="font-body text-sm font-medium text-text-primary">{star.commonName}</div>

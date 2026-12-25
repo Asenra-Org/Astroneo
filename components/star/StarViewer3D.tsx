@@ -7,6 +7,8 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import GLBModelViewer from './GLBModelViewer';
+import { createRealisticStarGroup } from '@/lib/star-physics';
+import type { FeaturedStar } from '@/types/star';
 
 // Map planet names → GLB paths + viewer config.
 const PLANET_GLB_CONFIG: Record<string, {
@@ -35,6 +37,7 @@ interface StarViewer3DProps {
   starType?: string;
   name?: string;
   fullScreen?: boolean;
+  star?: FeaturedStar;
 }
 
 export default function StarViewer3D(props: StarViewer3DProps) {
@@ -56,7 +59,133 @@ export default function StarViewer3D(props: StarViewer3DProps) {
     );
   }
 
+  const isPlanet = props.starType === 'Planet' || props.starType === 'Dwarf Planet';
+  if (!isPlanet) {
+    return <RealisticThreeStarViewer {...props} />;
+  }
+
   return <ThreeJSStarViewer {...props} />;
+}
+
+function RealisticThreeStarViewer({ spectralClass, starType, name = '', star }: StarViewer3DProps) {
+  const mountRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const mount = mountRef.current;
+    if (!mount) return;
+
+    const scene = new THREE.Scene();
+    const aspect = mount.clientWidth / Math.max(1, mount.clientHeight);
+    const camera = new THREE.PerspectiveCamera(aspect < 1 ? 65 : 45, aspect, 0.1, 1000);
+    camera.position.z = aspect < 1 ? 10 : 6.2;
+
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    renderer.setSize(mount.clientWidth, mount.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
+    Object.assign(renderer.domElement.style, {
+      position: 'absolute',
+      top: '0',
+      left: '0',
+      width: '100%',
+      height: '100%',
+      pointerEvents: 'auto',
+      touchAction: 'none',
+    });
+    mount.appendChild(renderer.domElement);
+
+    const renderPass = new RenderPass(scene, camera);
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(mount.clientWidth, mount.clientHeight),
+      0.52,
+      0.55,
+      0.38
+    );
+    const composer = new EffectComposer(renderer);
+    composer.addPass(renderPass);
+    composer.addPass(bloomPass);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.enablePan = false;
+    controls.minDistance = 2.4;
+    controls.maxDistance = 18;
+
+    let userActivity = 0;
+    controls.addEventListener('change', () => {
+      userActivity = Math.min(userActivity + 0.12, 1.8);
+    });
+
+    const starInput = star ?? { commonName: name, slug: name.toLowerCase().replace(/\s+/g, '-'), spectralClass, type: starType };
+    const handle = createRealisticStarGroup(starInput, 1.65, scene);
+
+    // Subtle background starfield
+    const bgCount = 1200;
+    const bgPos = new Float32Array(bgCount * 3);
+    for (let i = 0; i < bgCount; i++) {
+      const r = 45 + Math.random() * 35;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      bgPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      bgPos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+      bgPos[i * 3 + 2] = r * Math.cos(phi);
+    }
+    const bgGeo = new THREE.BufferGeometry();
+    bgGeo.setAttribute('position', new THREE.BufferAttribute(bgPos, 3));
+    const bgMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.14, transparent: true, opacity: 0.55 });
+    scene.add(new THREE.Points(bgGeo, bgMat));
+
+    const onResize = () => {
+      if (!mount) return;
+      camera.aspect = mount.clientWidth / Math.max(1, mount.clientHeight);
+      camera.updateProjectionMatrix();
+      renderer.setSize(mount.clientWidth, mount.clientHeight);
+      composer.setSize(mount.clientWidth, mount.clientHeight);
+    };
+    window.addEventListener('resize', onResize);
+
+    let lastTime = performance.now();
+    let rafId = 0;
+    const animate = () => {
+      rafId = requestAnimationFrame(animate);
+      const now = performance.now();
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      if (userActivity > 0) userActivity = Math.max(0, userActivity - dt * 0.5);
+      handle.tick(dt, userActivity);
+      controls.update();
+      composer.render();
+    };
+    animate();
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      controls.dispose();
+      window.removeEventListener('resize', onResize);
+      if (mount.contains(renderer.domElement)) mount.removeChild(renderer.domElement);
+      renderer.dispose();
+      handle.dispose();
+      bgGeo.dispose();
+      bgMat.dispose();
+    };
+  }, [spectralClass, starType, name, star]);
+
+  return (
+    <div
+      ref={mountRef}
+      style={{
+        position: 'relative',
+        width: '100%',
+        height: '100%',
+        minHeight: '400px',
+        cursor: 'grab',
+        touchAction: 'pan-y',
+        pointerEvents: 'auto',
+      }}
+    />
+  );
 }
 
 function ThreeJSStarViewer({ spectralClass, starType, name = '', fullScreen = false }: StarViewer3DProps) {

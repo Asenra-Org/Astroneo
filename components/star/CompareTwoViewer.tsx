@@ -8,6 +8,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { FeaturedStar } from '@/types/star';
+import { createRealisticStarGroup, getStarPhysics } from '@/lib/star-physics';
 
 // ─── Shader source (simplex noise + plasma + planet) ─────────────────────────
 const VERT = `
@@ -148,7 +149,7 @@ function computeScales(starA: FeaturedStar, starB: FeaturedStar | null): { scale
   const getRadius = (star: FeaturedStar) => {
     const name = star.commonName.toLowerCase();
     if (PLANET_RADII_SOL[name]) return PLANET_RADII_SOL[name];
-    return star.radiusSOL ?? 1;
+    return getStarPhysics(star).radiusSOL;
   };
 
   const rA = getRadius(starA);
@@ -246,14 +247,13 @@ function buildStarObject(star: FeaturedStar, scale: number, scene: THREE.Scene):
       }
     };
   } else {
-    const { coreColor, glowColor, uNoiseScale, uSpeed, isPlanet } = getStarColors(star);
-    const geo = new THREE.SphereGeometry(scale, 96, 96);
-    let mat: THREE.ShaderMaterial;
-    let rotSpeed = 0.2;
+    const isPlanet = star.type === 'Planet' || star.type === 'Moon' || star.type === 'Dwarf Planet';
 
     if (isPlanet) {
+      const { coreColor, glowColor } = getStarColors(star);
+      const geo = new THREE.SphereGeometry(scale, 96, 96);
       const pType = getPlanetType(name);
-      mat = new THREE.ShaderMaterial({
+      const mat = new THREE.ShaderMaterial({
         vertexShader: VERT,
         fragmentShader: PLANET_FRAG,
         uniforms: {
@@ -263,38 +263,32 @@ function buildStarObject(star: FeaturedStar, scale: number, scene: THREE.Scene):
           uPlanetType: { value: pType },
         },
       });
-      rotSpeed = 0.15;
+      const sphere = new THREE.Mesh(geo, mat);
+      group.add(sphere);
+      scene.add(group);
+
+      tickFn = (dt: number) => {
+        mat.uniforms.uTime.value += dt;
+        sphere.rotation.y += dt * 0.15;
+      };
+      disposeFn = () => {
+        scene.remove(group);
+        geo.dispose();
+        mat.dispose();
+      };
     } else {
-      mat = new THREE.ShaderMaterial({
-        vertexShader: VERT,
-        fragmentShader: STAR_FRAG,
-        uniforms: {
-          uTime:       { value: 0 },
-          uColor:      { value: new THREE.Color(coreColor) },
-          uGlowColor:  { value: new THREE.Color(glowColor) },
-          uNoiseScale: { value: uNoiseScale },
-          uSpeed:      { value: uSpeed },
-          uActivity:   { value: 0 },
-        },
-      });
-      rotSpeed = 0;
+      const handle = createRealisticStarGroup(star, scale, undefined, { isComparisonMode: false });
+      group.add(handle.group);
+      scene.add(group);
+
+      tickFn = (dt: number) => {
+        handle.tick(dt);
+      };
+      disposeFn = () => {
+        handle.dispose();
+        scene.remove(group);
+      };
     }
-
-    const sphere = new THREE.Mesh(geo, mat);
-    group.add(sphere);
-
-    scene.add(group);
-
-    tickFn = (dt: number) => {
-      mat.uniforms.uTime.value += dt;
-      if (isPlanet) sphere.rotation.y += dt * rotSpeed;
-    };
-
-    disposeFn = () => {
-      scene.remove(group);
-      geo.dispose();
-      mat.dispose();
-    };
   }
 
   return { group, tick: tickFn, dispose: disposeFn };
@@ -411,11 +405,14 @@ export default function CompareTwoViewer({ starA, starB, onClear }: CompareTwoVi
     });
     mount.appendChild(renderer.domElement);
 
-    // Bloom
+    // Bloom — tuned with a real threshold so surface granulation, starspots,
+    // and convective plumes stay razor-sharp while only hot peaks & flares glow.
     const renderPass = new RenderPass(scene, camera);
     const bloomPass = new UnrealBloomPass(
       new THREE.Vector2(mount.clientWidth, mount.clientHeight),
-      1.0, 0.7, 0.0,
+      0.52, // subtle cinematic strength
+      0.55, // tight radius
+      0.38, // threshold prevents washing out surface detail
     );
     const composer = new EffectComposer(renderer);
     composer.addPass(renderPass);
