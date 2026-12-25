@@ -31,8 +31,9 @@ interface StarViewerWrapperProps {
 
 export default function StarViewerWrapper({ spectralClass, starType, starName, fullScreen = false }: StarViewerWrapperProps) {
   const isKaran = starName.toLowerCase() === 'karan patil';
-  const solarSystemBodies = ['sun', 'moon', 'mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
-  const isSolarSystemBody = solarSystemBodies.includes(starName.toLowerCase());
+  const normalizedName = starName.toLowerCase();
+  const solarSystemBodies = ['the sun', 'sun', 'moon', 'mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
+  const isSolarSystemBody = solarSystemBodies.includes(normalizedName);
   
   if (isKaran) {
     return (
@@ -50,7 +51,12 @@ export default function StarViewerWrapper({ spectralClass, starType, starName, f
   }
 
   if (isSolarSystemBody) {
-    const glbFileName = starName.toLowerCase() === 'solar system' ? 'solar_system_animation' : starName.toLowerCase();
+    const glbFileName =
+      normalizedName === 'solar system'
+        ? 'solar_system_animation'
+        : normalizedName === 'the sun'
+          ? 'sun'
+          : normalizedName;
     return (
       <div className={`w-full ${fullScreen ? 'h-full' : 'h-[400px] md:h-[600px]'} overflow-hidden relative group`}>
         <GLBModelViewer 
