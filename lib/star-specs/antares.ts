@@ -9,19 +9,19 @@ const antares: StarSpec = {
   ],
   physics: {
     photosphereVariant: 'giantCells',
-    // Huge boiling cells; the extended atmosphere is strongly inhomogeneous
-    surfaceRelief: 0.9,
+    // Gentle organic boiling convective lobes
+    surfaceRelief: 0.3,
   },
   features: [
     {
       kind: 'dustShell',
       provenance: 'observed',
-      radius: 2.0,
-      opacity: 0.38,
+      radius: 2.05,
+      opacity: 0.32,
       clumpiness: 0.55,
       asymmetry: 0.5,
       latitudeDeg: 20,
-      color: '#9a4a22',
+      color: '#d45a24',
       sources: [
         'Cannon, E. et al. 2023, A&A 675, A46 — VLT/SPHERE-ZIMPOL imaging of the clumpy dusty envelope of Antares',
         "O'Gorman, E. et al. 2020, A&A 638, A65 — ALMA/VLA view of the extended, asymmetric chromosphere and wind",

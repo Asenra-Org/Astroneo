@@ -99,9 +99,9 @@ function RealisticThreeStarViewer({ spectralClass, starType, name = '', star }: 
     const renderPass = new RenderPass(scene, camera);
     const bloomPass = new UnrealBloomPass(
       new THREE.Vector2(mount.clientWidth, mount.clientHeight),
-      0.52,
-      0.55,
-      0.38
+      0.65,
+      0.72,
+      0.24
     );
     const composer = new EffectComposer(renderer);
     composer.addPass(renderPass);

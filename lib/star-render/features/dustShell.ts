@@ -8,7 +8,7 @@ export interface DustShellParams {
   color: RGB;
   /** Peak opacity 0..1. */
   opacity: number;
-  /** 0 = smooth haze, 1 = discrete dust clumps. */
+  /** 0 = smooth haze, 1 = wispy dust clouds. */
   clumpiness?: number;
   /** 0 = symmetric, 1 = dust piled on the side facing `direction`. */
   asymmetry?: number;
@@ -48,27 +48,28 @@ const FRAG = `
   void main() {
     vec3 d = normalize(vDir);
     vec3 viewDir = normalize(cameraPosition - vWorldPos);
-    float ndv = abs(dot(normalize(vWorldNormal), viewDir));
-    // Optically thin shell: longest column through the shell at its projected edge
-    float column = 0.3 + 0.7 * pow(1.0 - ndv, 1.5);
+    float ndv = clamp(abs(dot(normalize(vWorldNormal), viewDir)), 0.0, 1.0);
 
-    float t = uTime * 0.015;
-    vec3 q = d * (2.1 + uLayer * 0.9) + uSeed + uLayer * 3.7 + vec3(t, -t * 0.6, t * 0.4);
-    float n = fbm3(q + fbm3(q * 0.6 + 5.2) * 0.6) * 0.5 + 0.5;
-    float clumps = smoothstep(0.45, 0.78, n);
-    float density = mix(n * 0.8, clumps, uClump);
+    // Fade smoothly to ZERO at the outer silhouette edge so there is NEVER a hard onion-ring bubble!
+    float edgeFade = pow(ndv, 2.6);
+
+    float t = uTime * 0.012;
+    vec3 q = d * (1.8 + uLayer * 0.7) + uSeed + uLayer * 3.1 + vec3(t, -t * 0.5, t * 0.35);
+    float n = fbm3(q + fbm3(q * 0.65 + 4.7) * 0.75) * 0.5 + 0.5;
+    float wispy = smoothstep(0.32, 0.85, n);
+    float density = mix(n * 0.75, wispy, uClump * 0.75);
 
     float side = dot(d, uAsymDir) * 0.5 + 0.5;
-    float lobe = mix(1.0, smoothstep(0.2, 1.0, side) * 1.7, uAsym);
+    float lobe = mix(1.0, smoothstep(0.18, 0.98, side) * 1.35 + 0.25, uAsym);
 
-    float alpha = uOpacity * density * lobe * column;
-    gl_FragColor = vec4(uColor * (0.65 + 0.6 * n), clamp(alpha, 0.0, 0.85));
+    float alpha = uOpacity * density * lobe * edgeFade;
+    gl_FragColor = vec4(uColor * (0.95 + 0.45 * n), clamp(alpha, 0.0, 0.45));
   }
 `;
 
 /**
- * Translucent, clumpy circumstellar dust envelope (evolved red supergiants).
- * Normal blending so dust in front of the disk genuinely dims and reddens it.
+ * Soft, seamless volumetric dust/nebula envelope around evolved red supergiants.
+ * Additive blending + edgeFade guarantees zero hard circular shell borders.
  */
 export function createDustShell(p: DustShellParams): FeatureHandle {
   const group = new THREE.Group();
@@ -78,8 +79,8 @@ export function createDustShell(p: DustShellParams): FeatureHandle {
   const dir = new THREE.Vector3(...(p.direction ?? [0, -1, 0])).normalize();
 
   for (let i = 0; i < layers; i++) {
-    const r = p.radius * (1 - (0.3 * (layers - 1 - i)) / Math.max(1, layers - 1));
-    const geo = new THREE.SphereGeometry(r, 64, 48);
+    const r = p.radius * (1.15 - (0.34 * (layers - 1 - i)) / Math.max(1, layers - 1));
+    const geo = new THREE.SphereGeometry(r, 48, 36);
     const mat = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,
@@ -87,15 +88,16 @@ export function createDustShell(p: DustShellParams): FeatureHandle {
         uTime: time,
         uSeed: { value: new THREE.Vector3(...(p.seed ?? [0, 0, 0])) },
         uColor: { value: new THREE.Color(...p.color) },
-        uOpacity: { value: (p.opacity * 1.4) / layers },
+        uOpacity: { value: Math.min(0.28, (p.opacity * 0.65) / layers) },
         uClump: { value: p.clumpiness ?? 0.5 },
         uAsym: { value: p.asymmetry ?? 0 },
         uAsymDir: { value: dir },
         uLayer: { value: i },
       },
       transparent: true,
+      blending: THREE.AdditiveBlending,
       depthWrite: false,
-      side: THREE.DoubleSide,
+      side: THREE.BackSide,
     });
     disposables.push(geo, mat);
     group.add(new THREE.Mesh(geo, mat));

@@ -370,9 +370,9 @@ export default function CompareTwoViewer({ starA, starB, onClear }: CompareTwoVi
     const renderPass = new RenderPass(scene, camera);
     const bloomPass = new UnrealBloomPass(
       new THREE.Vector2(mount.clientWidth, mount.clientHeight),
-      0.52, // subtle cinematic strength
-      0.55, // tight radius
-      0.38, // threshold prevents washing out surface detail
+      0.65, // warm glowing stellar radiance
+      0.72, // smooth soft bloom spread
+      0.24, // glows hot plasma & limb without blowing out surface detail
     );
     const composer = new EffectComposer(renderer);
     composer.addPass(renderPass);

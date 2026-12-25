@@ -10,14 +10,14 @@ const betelgeuse: StarSpec = {
   ],
   physics: {
     photosphereVariant: 'giantCells',
-    // A handful of giant convection cells deform the limb at the ~10% level
-    surfaceRelief: 0.8,
+    // Gentle organic convective swelling on the photosphere limb
+    surfaceRelief: 0.32,
   },
   features: [
     {
       kind: 'plume',
       provenance: 'observed',
-      strength: 0.6,
+      strength: 0.52,
       count: 2,
       latitudeDeg: -35,
       sources: [
@@ -29,12 +29,12 @@ const betelgeuse: StarSpec = {
     {
       kind: 'dustShell',
       provenance: 'inferred',
-      radius: 1.85,
-      opacity: 0.45,
-      clumpiness: 0.75,
-      asymmetry: 0.7,
-      latitudeDeg: -50,
-      color: '#8a3a1c',
+      radius: 1.95,
+      opacity: 0.35,
+      clumpiness: 0.65,
+      asymmetry: 0.65,
+      latitudeDeg: -45,
+      color: '#d95322',
       sources: [
         'Montargès, M. et al. 2021, Nature 594, 365 — a dusty veil in the southern hemisphere caused the Great Dimming',
         'Dupree, A. K. et al. 2020, ApJ 899, 68 — HST/STIS UV spectroscopy of the 2019 southern mass ejection',
