@@ -7,7 +7,8 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import GLBModelViewer from './GLBModelViewer';
-import { createRealisticStarGroup } from '@/lib/star-physics';
+import { createRealisticStarGroup, type RealisticStarHandle } from '@/lib/star-physics';
+import { getStarSpec } from '@/lib/star-specs';
 import type { FeaturedStar } from '@/types/star';
 
 // Map planet names → GLB paths + viewer config.
@@ -118,7 +119,12 @@ function RealisticThreeStarViewer({ spectralClass, starType, name = '', star }: 
     });
 
     const starInput = star ?? { commonName: name, slug: name.toLowerCase().replace(/\s+/g, '-'), spectralClass, type: starType };
-    const handle = createRealisticStarGroup(starInput, 1.65, scene);
+    // The star is built once its curated spec (if any) has loaded, so it never pops between looks
+    let disposed = false;
+    let handle: RealisticStarHandle | null = null;
+    getStarSpec(starInput.slug).then((spec) => {
+      if (!disposed) handle = createRealisticStarGroup(starInput, 1.65, scene, { spec });
+    });
 
     // Subtle background starfield
     const bgCount = 1200;
@@ -154,19 +160,20 @@ function RealisticThreeStarViewer({ spectralClass, starType, name = '', star }: 
       lastTime = now;
 
       if (userActivity > 0) userActivity = Math.max(0, userActivity - dt * 0.5);
-      handle.tick(dt, userActivity);
+      handle?.tick(dt, userActivity);
       controls.update();
       composer.render();
     };
     animate();
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(rafId);
       controls.dispose();
       window.removeEventListener('resize', onResize);
       if (mount.contains(renderer.domElement)) mount.removeChild(renderer.domElement);
       renderer.dispose();
-      handle.dispose();
+      handle?.dispose();
       bgGeo.dispose();
       bgMat.dispose();
     };

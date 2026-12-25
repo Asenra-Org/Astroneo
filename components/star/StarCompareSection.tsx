@@ -1,12 +1,19 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { GitCompareArrows, X, Move } from 'lucide-react';
 import type { FeaturedStar } from '@/types/star';
 import CompareSearchModal from './CompareSearchModal';
 import CompareStatsTable from './CompareStatsTable';
 import { getStarPhysics } from '@/lib/star-physics';
+import { getStarSpec, type StarSpec } from '@/lib/star-specs';
+
+const PROVENANCE_LABEL: Record<StarSpec['provenance'], string> = {
+  observed: 'Observed',
+  inferred: 'Inferred',
+  illustrative: 'Illustrative',
+};
 
 // Dynamically import the unified viewer (no SSR)
 const CompareTwoViewer = dynamic(() => import('./CompareTwoViewer'), {
@@ -40,7 +47,20 @@ export default function StarCompareSection({ star }: StarCompareSectionProps) {
     setShowStats(false);
   };
 
-  const physics = getStarPhysics(star);
+  // Curated spec, keyed by slug so a stale one never shows for another star
+  const [loadedSpec, setLoadedSpec] = useState<{ slug: string; spec: StarSpec | null } | null>(null);
+  useEffect(() => {
+    let active = true;
+    getStarSpec(star.slug).then((spec) => {
+      if (active) setLoadedSpec({ slug: star.slug, spec });
+    });
+    return () => {
+      active = false;
+    };
+  }, [star.slug]);
+  const spec = loadedSpec?.slug === star.slug ? loadedSpec.spec : null;
+
+  const physics = getStarPhysics(star, spec);
   const formattedTemp = `~${physics.tempK.toLocaleString()} K`;
   const formattedRadius =
     physics.radiusSOL >= 10
@@ -66,6 +86,11 @@ export default function StarCompareSection({ star }: StarCompareSectionProps) {
                 <span>{physics.archetypeLabel}</span>
                 <span className="text-white/25">•</span>
                 <span className="text-muted">{physics.surfaceTrait}</span>
+                {spec && (
+                  <span className="ml-1 px-1.5 py-0.5 rounded-full border border-accent/30 bg-accent/10 text-accent text-[10px] tracking-wide">
+                    Curated · {PROVENANCE_LABEL[spec.provenance]}
+                  </span>
+                )}
               </div>
               <div className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/55 backdrop-blur-md border border-white/10 text-[11px] font-body text-muted">
                 <span>{formattedTemp}</span>
