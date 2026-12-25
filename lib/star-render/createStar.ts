@@ -97,6 +97,31 @@ function buildExtras(
     );
   }
 
+  if (profile.autoDecretionDisk) {
+    extras.push(
+      createDecretionDisk({
+        innerRadius: baseRadius * scale[0] * 1.18,
+        outerRadius: baseRadius * scale[0] * 2.55,
+        color: profile.coronaRGB,
+        opacity: 0.24,
+        seed: seed ^ 0x517cc1b7,
+      })
+    );
+  }
+
+  if (profile.autoShell) {
+    extras.push(
+      createDustShell({
+        radius: baseRadius * 2.0,
+        color: profile.coronaRGB,
+        opacity: 0.26,
+        clumpiness: 0.45,
+        asymmetry: 0.25,
+        seed: seedVec,
+      })
+    );
+  }
+
   return extras;
 }
 

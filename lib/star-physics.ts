@@ -48,6 +48,21 @@ export interface StarPhysicsInput {
   isVariable?: boolean;
 }
 
+export interface SpectralSuffixFlags {
+  /** 'nn' — very broad lines (measured very rapid rotator) */
+  veryBroadLines: boolean;
+  /** 'n' — broad lines (measured rapid rotator) */
+  broadLines: boolean;
+  /** 'e' — emission lines (Be/Ae gas disk or active Me/Ke flare star) */
+  emission: boolean;
+  /** 'sh' — circumstellar shell star */
+  shell: boolean;
+  /** 'p' — chemically peculiar magnetic star (Ap/Bp spots) */
+  peculiar: boolean;
+  /** 'm' — metallic-line slow rotator (Am/Fm) */
+  metallic: boolean;
+}
+
 export interface StarPhysicsProfile {
   seed: number;
   seedVec: [number, number, number];
@@ -111,6 +126,28 @@ export interface StarPhysicsProfile {
   /** Relative size hint for 2D StarVisual cards (0.3 .. 0.85) */
   visualSphereScale: number;
   visualGlowScale: number;
+  /** Real Morgan–Keenan spectral suffix clues parsed from the catalogue string */
+  spectralFlags: SpectralSuffixFlags;
+  /** True when spectral class indicates a Be/Oe/Ae emission gas disk */
+  autoDecretionDisk: boolean;
+  /** True when spectral class indicates a circumstellar shell ('sh') */
+  autoShell: boolean;
+}
+
+/**
+ * Extracts real astrophysical suffix flags from a Morgan–Keenan spectral type
+ * string (e.g. "B6Vep", "A3Vnn", "A0p", "B8sh", "M4Ve"). Zero guessing —
+ * only flags actually recorded in the catalogue string are enabled.
+ */
+function parseSpectralFlags(raw: string | undefined | null): SpectralSuffixFlags {
+  const s = (raw || '').trim();
+  const veryBroadLines = /nn(?![a-z])/i.test(s);
+  const broadLines = !veryBroadLines && /[0-9IVab]n(?![a-z])|\bn\b/i.test(s);
+  const emission = /[0-9IVab]e(?=[pmshn+/\s]|$)|^(?:O|B|A|F|G|K|M)e(?=[0-9IVabpmshn+/\s]|$)/i.test(s);
+  const shell = /sh(?![a-z])/i.test(s);
+  const peculiar = /[0-9IVab]p(?=[emshn+/\s]|$)|^(?:A|B)p(?=[0-9IVab\s]|$)/i.test(s);
+  const metallic = /^(?:A|F)m|[0-9IVab]m(?![a-z])/i.test(s);
+  return { veryBroadLines, broadLines, emission, shell, peculiar, metallic };
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -666,9 +703,52 @@ export function getStarPhysics(input: StarPhysicsInput, spec?: StarSpec | null):
     flareStrength = loops.strength;
   }
 
-  // Oblateness & von Zeipel gravity darkening only from a curated measurement
+  // Real Morgan–Keenan suffix clues from the catalogue string (used for 1,500+ stars)
+  const spectralFlags = parseSpectralFlags(star.spectralClass);
+  const isHotLetter = letter === 'O' || letter === 'B' || letter === 'A';
+  const autoDecretionDisk =
+    !findFeature(spec, 'decretionDisk') && spectralFlags.emission && isHotLetter;
+  const autoShell = !findFeature(spec, 'dustShell') && spectralFlags.shell;
+
+  // Chemically peculiar Ap/Bp stars have real patchy magnetic/chemical spots
+  if (spectralFlags.peculiar && isHotLetter && !o?.spotCoverage) {
+    spotCoverage = 0.28;
+    spotContrast = 0.34;
+    faculaeStrength = 0.25;
+  }
+
+  // Active cool emission stars (Me/Ke/Ge) are genuine flare stars
+  if (spectralFlags.emission && !isHotLetter && photosphereVariant === 'granular') {
+    spotCoverage = Math.min(0.85, spotCoverage + 0.18);
+    flareCount = Math.max(flareCount, 4);
+    flareStrength = Math.min(1.0, flareStrength + 0.25);
+    flareHeight = Math.max(flareHeight, 0.32);
+  }
+
+  // Metallic-line Am/Fm stars are calm slow rotators
+  if (spectralFlags.metallic) {
+    rotationSpeed *= 0.45;
+  }
+
+  // Update human-readable surface trait with real catalogue clue when not curated
+  if (!spec) {
+    if (spectralFlags.shell) surfaceTrait = 'Circumstellar Gas Shell';
+    else if (spectralFlags.emission && isHotLetter) surfaceTrait = 'Emission Gas Disk';
+    else if (spectralFlags.emission && !isHotLetter) surfaceTrait = 'Active Flare Star';
+    else if (spectralFlags.veryBroadLines) surfaceTrait = 'Very Rapid Rotator';
+    else if (spectralFlags.broadLines) surfaceTrait = 'Rapid Rotator';
+    else if (spectralFlags.peculiar && isHotLetter) surfaceTrait = 'Chemical / Magnetic Patches';
+    else if (spectralFlags.metallic) surfaceTrait = 'Calm Metallic Photosphere';
+  }
+
+  // Oblateness & von Zeipel gravity darkening from curated spec OR measured 'n'/'nn' line broadening
   const rotator = findFeature(spec, 'oblateRotator');
-  const oblateness = rotator?.oblateness ?? 0;
+  const suffixOblateness = spectralFlags.veryBroadLines
+    ? 0.16
+    : spectralFlags.broadLines
+      ? 0.09
+      : 0;
+  const oblateness = rotator?.oblateness ?? suffixOblateness;
   const gravityDarkening =
     rotator?.gravityDarkening ?? (oblateness > 0.04 ? clamp(oblateness * 3.2, 0, 0.85) : 0);
   const inclinationRad =
@@ -727,5 +807,8 @@ export function getStarPhysics(input: StarPhysicsInput, spec?: StarSpec | null):
     surfaceTrait,
     visualSphereScale,
     visualGlowScale,
+    spectralFlags,
+    autoDecretionDisk,
+    autoShell,
   };
 }
