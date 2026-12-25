@@ -1,5 +1,6 @@
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import ContactForm from '@/components/contact/ContactForm';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Mail, MessageSquare, MapPin, Clock } from 'lucide-react';
@@ -82,75 +83,9 @@ export default function ContactPage() {
           <div className="liquid-glass rounded-3xl p-8 md:p-12 border border-white/10 mb-12">
             <h2 className="font-display text-2xl text-text-primary mb-2">Send Us a Message</h2>
             <p className="text-muted font-body text-sm mb-8">
-              Fill in the form below and we'll get back to you by email.
+              Fill in the form below and we&apos;ll get back to you by email.
             </p>
-            <form
-              action="mailto:contact@astroneo.space"
-              method="get"
-              encType="text/plain"
-              className="space-y-6"
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-xs font-body font-medium text-muted uppercase tracking-widest mb-2" htmlFor="name">
-                    Your Name
-                  </label>
-                  <input
-                    id="name"
-                    name="name"
-                    type="text"
-                    required
-                    placeholder="Jane Smith"
-                    className="w-full bg-white/5 border border-stroke/50 rounded-xl p-3.5 text-text-primary font-body text-sm focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent transition-all placeholder:text-text-primary/30"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-body font-medium text-muted uppercase tracking-widest mb-2" htmlFor="email">
-                    Your Email
-                  </label>
-                  <input
-                    id="email"
-                    name="email"
-                    type="email"
-                    required
-                    placeholder="you@example.com"
-                    className="w-full bg-white/5 border border-stroke/50 rounded-xl p-3.5 text-text-primary font-body text-sm focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent transition-all placeholder:text-text-primary/30"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-body font-medium text-muted uppercase tracking-widest mb-2" htmlFor="subject">
-                  Subject
-                </label>
-                <input
-                  id="subject"
-                  name="subject"
-                  type="text"
-                  required
-                  placeholder="e.g. Feature request, Bug report, Partnership..."
-                  className="w-full bg-white/5 border border-stroke/50 rounded-xl p-3.5 text-text-primary font-body text-sm focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent transition-all placeholder:text-text-primary/30"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-body font-medium text-muted uppercase tracking-widest mb-2" htmlFor="message">
-                  Message
-                </label>
-                <textarea
-                  id="message"
-                  name="body"
-                  required
-                  rows={5}
-                  placeholder="Tell us what's on your mind..."
-                  className="w-full bg-white/5 border border-stroke/50 rounded-xl p-3.5 text-text-primary font-body text-sm focus:outline-none focus:ring-1 focus:ring-accent focus:border-accent transition-all placeholder:text-text-primary/30 resize-none"
-                />
-              </div>
-              <button
-                type="submit"
-                className="bg-accent-gradient text-bg rounded-xl px-8 py-3.5 font-body font-medium text-sm transition-transform hover:scale-[1.02] active:scale-95"
-              >
-                Send Message
-              </button>
-            </form>
+            <ContactForm />
           </div>
 
           {/* FAQ */}
